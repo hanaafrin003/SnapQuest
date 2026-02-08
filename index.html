@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SnapQuest</title>
+  <style>
+    body {
+      background: black;
+      color: #00ffee;
+      font-family: Arial;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      width: 650px;
+      border: 2px solid #00ffee;
+      padding: 20px;
+      border-radius: 12px;
+    }
+    img {
+      width: 100%;
+      margin-bottom: 15px;
+      border-radius: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background: #00ffee;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    {% if not image_url %}
+      <!-- UPLOAD SCREEN -->
+      <h2>Upload an image to begin</h2>
+      <form method="POST" enctype="multipart/form-data">
+        <input type="file" name="image" required>
+        <button type="submit">Start Game</button>
+      </form>
+
+    {% else %}
+      <!-- GAME SCREEN -->
+      <img src="{{ image_url }}">
+      <h2>SNAPQUEST</h2>
+      <div id="story"></div>
+      <div id="choices"></div>
+
+      <script>
+        const scenes = {
+          start: {
+            text: "The image becomes your world.\nA digital realm forms.",
+            choices: [
+              { text: "Enter the world", next: "arena" }
+            ]
+          },
+
+          arena: {
+            text: "⚔️ A challenge emerges from the image.",
+            choices: [
+              { text: "Fight", next: "win" },
+              { text: "Think", next: "win" }
+            ]
+          },
+
+          win: {
+            text: "🏆 You survive the SnapQuest.",
+            choices: [
+              { text: "Play Again", next: "start" }
+            ]
+          }
+        };
+
+        let currentScene = "start";
+
+        function renderScene() {
+          const scene = scenes[currentScene];
+          document.getElementById("story").innerText = scene.text;
+          const choicesDiv = document.getElementById("choices");
+          choicesDiv.innerHTML = "";
+
+          scene.choices.forEach(choice => {
+            const btn = document.createElement("button");
+            btn.innerText = choice.text;
+            btn.onclick = () => {
+              currentScene = choice.next;
+              renderScene();
+            };
+            choicesDiv.appendChild(btn);
+          });
+        }
+
+        renderScene();
+      </script>
+    {% endif %}
+
+  </div>
+</body>
+</html>
+
+

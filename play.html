@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SnapQuest - Play</title>
+  <style>
+    body {
+      margin:0;
+      font-family: Arial;
+      background: {{ theme.bg_css }};
+      color: {{ theme.text }};
+      display:flex;
+      justify-content:center;
+      padding:40px 0;
+      min-height:100vh;
+    }
+    .wrap { width:920px; }
+    .top { display:flex; gap:18px; }
+    img { width:340px; border-radius:14px; border:1px solid {{ theme.accent }}; object-fit:cover; }
+    .panel { flex:1; background:#121225cc; border:1px solid {{ theme.accent }}; border-radius:16px; padding:20px; backdrop-filter: blur(6px); }
+    .scene { white-space:pre-wrap; background:#0f0f1dcc; border:1px solid {{ theme.accent }}; padding:14px; border-radius:12px; margin:12px 0; color: {{ theme.muted }}; }
+    .gamebox { background:#0f0f1dcc; border:1px solid {{ theme.accent }}; border-radius:16px; padding:18px; min-height:260px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; }
+    button { padding:12px 16px; border:0; border-radius:10px; background: {{ theme.accent }}; cursor:pointer; font-size:16px; }
+    .tiny { color: {{ theme.muted }}; }
+    #targets { position: relative; width:100%; max-width:560px; height:220px; border:1px dashed {{ theme.accent }}; border-radius:12px; overflow:hidden; }
+    .target { position:absolute; width:42px; height:42px; border-radius:50%; background: {{ theme.accent }}; cursor:pointer; }
+    input { padding:12px;border-radius:10px;border:1px solid {{ theme.accent }};background:#0b0b0f;color: {{ theme.text }};width:260px;text-align:center;font-size:18px; }
+    .badge { padding:10px; border-radius:10px; margin-bottom:12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <img src="{{ image_url }}" alt="Uploaded image">
+      <div class="panel">
+        <h2>🎮 Game: {{ choice_id }}</h2>
+
+        {% if vision_mode == "vision" %}
+          <div class="badge" style="border:1px solid {{ theme.accent }}; color:{{ theme.muted }};">
+            ✅ Gemini Vision LIVE
+          </div>
+        {% elif vision_mode == "hybrid" %}
+          <div class="badge" style="border:1px solid #ffd166; color:#ffe8b3;">
+            🟡 Hybrid mode
+          </div>
+        {% else %}
+          <div class="badge" style="border:1px solid #ff6b6b; color:#ffdada;">
+            ⚠️ Offline fallback
+          </div>
+        {% endif %}
+
+        <div class="scene">
+          <b>Your image is:</b> {{ image_label }}<br><br>
+          {{ scene }}
+        </div>
+
+        <div class="gamebox" id="gamebox"></div>
+
+        <div class="scene" id="ending" style="display:none;"></div>
+        <button id="back" style="display:none;" onclick="location.href='/choose/{{ game_id }}'">⬅️ Back to choices</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const choiceId = "{{ choice_id }}";
+const gameId = "{{ game_id }}";
+const settings = JSON.parse(`{{ settings_json | safe }}`);
+
+const box = document.getElementById("gamebox");
+const endingEl = document.getElementById("ending");
+const backBtn = document.getElementById("back");
+
+function showEnding(text){
+  endingEl.style.display = "block";
+  endingEl.textContent = text;
+  backBtn.style.display = "inline-block";
+}
+
+async function finish(score){
+  box.innerHTML = `<div class="tiny">Submitting score...</div>`;
+  const res = await fetch(`/finish/${gameId}`, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({score})
+  });
+  const data = await res.json();
+  box.innerHTML = `<div class="tiny"><b>Score:</b> ${score}</div>`;
+  showEnding(data.ending || "The world fades out...");
+}
+
+function reactionGame(){
+  let canClick = false;
+  let start = 0;
+
+  box.innerHTML = `
+    <div class="tiny">Wait for the signal… then CLICK FAST.</div>
+    <button id="btn" disabled>WAIT…</button>
+  `;
+
+  const btn = document.getElementById("btn");
+  const delay = 800 + Math.random() * 2200;
+
+  setTimeout(() => {
+    canClick = true;
+    start = performance.now();
+    btn.disabled = false;
+    btn.textContent = "CLICK!";
+  }, delay);
+
+  btn.onclick = () => {
+    if (!canClick) return;
+    const ms = Math.round(performance.now() - start);
+    const score = Math.max(0, 1000 - ms);
+    finish(score);
+  };
+}
+
+function memoryGame(){
+  const len = settings.sequence_len || 5;
+  const digits = Array.from({length: len}, () => Math.floor(Math.random()*10)).join("");
+
+  box.innerHTML = `
+    <div class="tiny">Memorize this code:</div>
+    <div style="font-size:34px; letter-spacing:6px;">${digits}</div>
+    <div class="tiny">It will disappear in 3 seconds…</div>
+  `;
+
+  setTimeout(() => {
+    box.innerHTML = `
+      <div class="tiny">Enter the code:</div>
+      <input id="inp" autocomplete="off">
+      <button id="ok">Submit</button>
+    `;
+    document.getElementById("ok").onclick = () => {
+      const val = document.getElementById("inp").value.trim();
+      const score = (val === digits) ? 1000 : 0;
+      finish(score);
+    };
+  }, 3000);
+}
+
+function targetGame(){
+  let hits = 0;
+  let spawns = 0;
+
+  const spawnMs = settings.spawn_ms || 700;
+  const durationSec = settings.duration_sec || 15;
+
+  const maxSpawns = Math.max(6, Math.min(22, Math.floor((durationSec * 1000) / (spawnMs + 250))));
+
+  box.innerHTML = `
+    <div class="tiny">Hit as many targets as you can!</div>
+    <div id="targets"></div>
+    <div class="tiny" id="stat">Hits: 0 / 0</div>
+  `;
+
+  const area = document.getElementById("targets");
+  const stat = document.getElementById("stat");
+
+  const spawn = () => {
+    if (spawns >= maxSpawns) {
+      finish(hits * 100);
+      return;
+    }
+    spawns++;
+    stat.textContent = `Hits: ${hits} / ${spawns}`;
+
+    const t = document.createElement("div");
+    t.className = "target";
+    const x = Math.random() * (area.clientWidth - 42);
+    const y = Math.random() * (area.clientHeight - 42);
+    t.style.left = x + "px";
+    t.style.top = y + "px";
+    area.appendChild(t);
+
+    let removed = false;
+    t.onclick = () => {
+      if (removed) return;
+      removed = true;
+      hits++;
+      if (t.parentNode) area.removeChild(t);
+      stat.textContent = `Hits: ${hits} / ${spawns}`;
+      setTimeout(spawn, 200);
+    };
+
+    const life = Math.max(350, Math.min(1200, spawnMs));
+    setTimeout(() => {
+      if (removed) return;
+      removed = true;
+      if (t.parentNode) area.removeChild(t);
+      setTimeout(spawn, 200);
+    }, life);
+  };
+
+  spawn();
+}
+
+if (choiceId === "reaction") reactionGame();
+else if (choiceId === "memory") memoryGame();
+else targetGame();
+</script>
+
+</body>
+</html>
+

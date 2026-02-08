@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SnapQuest - Choose</title>
+  <style>
+    body {
+      margin:0;
+      font-family: Arial;
+      background: {{ theme.bg_css }};
+      color: {{ theme.text }};
+      display:flex;
+      justify-content:center;
+      padding:40px 0;
+      min-height:100vh;
+    }
+    .wrap { width:920px; }
+    .top { display:flex; gap:18px; align-items:flex-start; }
+    img { width:360px; border-radius:14px; border:1px solid {{ theme.accent }}; object-fit:cover; }
+    .panel { flex:1; background:#121225cc; border:1px solid {{ theme.accent }}; border-radius:16px; padding:20px; backdrop-filter: blur(6px); }
+    .hint { white-space: pre-wrap; color: {{ theme.muted }}; background:#0f0f1dcc; border:1px solid {{ theme.accent }}; padding:12px; border-radius:12px; margin:10px 0 18px; }
+    .choice { background:#0f0f1dcc; border:1px solid {{ theme.accent }}; border-radius:14px; padding:16px; margin:14px 0; cursor:pointer; }
+    .choice:hover { transform: translateY(-1px); }
+    .title { font-size:18px; margin:0 0 6px; }
+    .desc { margin:0; color: {{ theme.muted }}; }
+    .badge { padding:10px; border-radius:10px; margin-bottom:12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <img src="{{ image_url }}" alt="Uploaded image">
+      <div class="panel">
+        <h2>Choose your game</h2>
+
+        {% if vision_mode == "vision" %}
+          <div class="badge" style="border:1px solid {{ theme.accent }}; color:{{ theme.muted }};">
+            ✅ Gemini Vision LIVE (recognized your image)
+          </div>
+        {% elif vision_mode == "hybrid" %}
+          <div class="badge" style="border:1px solid #ffd166; color:#ffe8b3;">
+            🟡 Vision limited → Hybrid mode (best guess)
+          </div>
+        {% else %}
+          <div class="badge" style="border:1px solid #ff6b6b; color:#ffdada;">
+            ⚠️ Gemini not responding → Offline fallback
+          </div>
+        {% endif %}
+
+        <div class="hint">
+          <b>Your image is:</b> {{ image_label }}<br>
+          <b>Description:</b> {{ image_desc }}<br><br>
+          <b>Recommended:</b> <span style="color:{{ theme.accent }};">{{ recommended }}</span>
+          <button style="margin-left:10px;" onclick="location.href='/play/{{ game_id }}/{{ recommended }}'">Play recommended</button>
+        </div>
+
+        {% for c in choices %}
+          <div class="choice" onclick="location.href='/play/{{ game_id }}/{{ c.id }}'">
+            <div class="title">{{ c.title }}</div>
+            <p class="desc">{{ c.desc }}</p>
+            <p class="desc"><i>{{ c.scenario }}</i></p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+

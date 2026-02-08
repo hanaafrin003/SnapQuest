@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SnapQuest</title>
+  <style>
+    body { background:#0b0b0f; color:#e8fefe; font-family: Arial; display:flex; justify-content:center; align-items:center; height:100vh; }
+    .card { width:520px; border:1px solid #2ef; border-radius:16px; padding:28px; background:#121225; }
+    h1 { margin:0 0 10px; }
+    p { color:#b9ffff; }
+    button { margin-top:14px; width:100%; padding:14px; border:0; border-radius:10px; background:#2ef; cursor:pointer; font-size:16px; }
+    input { width:100%; padding:12px; border-radius:10px; border:1px solid #2ef; background:#0b0b0f; color:#e8fefe; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🕹️ SnapQuest</h1>
+    <p>Upload an image. Gemini 3 turns it into your world.</p>
+
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+      <input type="file" name="image" accept="image/*" required>
+      <button type="submit">🚀 Begin</button>
+    </form>
+  </div>
+</body>
+</html>
+
